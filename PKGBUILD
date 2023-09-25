@@ -49,6 +49,7 @@ build() {
 
   ./configure \
     --prefix=/usr \
+    --enable-ipv6 \
     --disable-debug \
     --with-rrsync \
     --with-included-popt=no \
