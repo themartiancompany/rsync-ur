@@ -16,8 +16,10 @@ backup=('etc/rsyncd.conf')
 validpgpkeys=('0048C8B026D4C96F0E589C2F6C859FB14B96A8C5'  # Wayne Davison <wayned@users.sourceforge.net>
               '9FEF112DCE19A0DC7E882CB81BB24997A8535F6F') # Andrew Tridgell <andrew@tridgell.net
 source=("git+https://github.com/RsyncProject/rsync.git#tag=v${pkgver}?signed"
+        '0001-bool-is-a-keyword-in-C23.patch'
         'rsyncd.conf')
 sha256sums=('97ac2998444ad0611ea47103e294682fc39c7518a33af3ef3e44fdb1ed282021'
+            '64c5cb74d5aa802c366d3f85db87e2fde0e3744a780f038eae25d05428d5f53a'
             '733ccb571721433c3a6262c58b658253ca6553bec79c2bdd0011810bb4f2156b')
 
 _backports=(
@@ -42,6 +44,10 @@ prepare() {
     git log --oneline -1 "${_c}"
     git revert -n "${_c}"
   done
+
+  # bool is a keyword in C23
+  # https://github.com/RsyncProject/rsync/pull/716
+  patch -Np1 < ../0001-bool-is-a-keyword-in-C23.patch
 }
 
 build() {
