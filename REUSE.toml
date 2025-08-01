@@ -5,6 +5,7 @@ path = [
     "PKGBUILD",
     "README.md",
     "keys/**",
+    "rsyncd.conf",
     ".SRCINFO",
     ".nvchecker.toml",
     "*.install",
