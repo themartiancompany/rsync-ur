@@ -21,10 +21,3 @@ path = [
 ]
 SPDX-FileCopyrightText = "Arch Linux contributors"
 SPDX-License-Identifier = "0BSD"
-
-[[annotations]]
-path = [
-    "0001-bool-is-a-keyword-in-C23.patch",
-]
-SPDX-FileCopyrightText = "rsync contributors"
-SPDX-License-Identifier = "GPL-3.0-or-later"
