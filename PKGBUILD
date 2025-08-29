@@ -44,6 +44,10 @@ prepare() {
     git log --oneline -1 "${_c}"
     git revert -n "${_c}"
   done
+
+  # For historic reasons we install the systemd unit as `rsyncd.*`, instead of
+  # just `rsync.*`. Let's make it conflict as expected with these names.
+  sed -i '/^Conflicts=/s|rsync.service|rsyncd.service|' packaging/systemd/rsync.socket
 }
 
 build() {
