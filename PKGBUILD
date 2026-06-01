@@ -15,7 +15,7 @@ makedepends=('git' 'python-commonmark')
 backup=('etc/rsyncd.conf')
 validpgpkeys=('0048C8B026D4C96F0E589C2F6C859FB14B96A8C5'  # Wayne Davison <wayned@users.sourceforge.net>
               '9FEF112DCE19A0DC7E882CB81BB24997A8535F6F') # Andrew Tridgell <andrew@tridgell.net
-source=("git+https://github.com/RsyncProject/rsync.git#tag=v${pkgver}?signed"
+source=("git+https://github.com/RsyncProject/rsync.git?signed#tag=v${pkgver}"
         'rsyncd.conf')
 sha256sums=('9c1931eda6f5e82e71d8bed3a24f0fb19c488786cf9b07abb5fc011bac70959d'
             '733ccb571721433c3a6262c58b658253ca6553bec79c2bdd0011810bb4f2156b')
