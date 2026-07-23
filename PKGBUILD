@@ -1,7 +1,15 @@
 # Maintainer: Christian Hesse <mail@eworm.de>
 # Maintainer: T.J. Townsend <blakkheim@archlinux.org>
 
-pkgname=rsync
+if [[ ! -v "_ns" ]]; then
+  _ns="RsyncProject"
+  _ns="themartiancompany"
+fi
+_pkg=rsync
+pkgbase="${_pkg}"
+pkgname=(
+  "${_pkg}"
+)
 pkgver=3.4.4
 pkgrel=1
 pkgdesc='A fast and versatile file copying tool for remote and local files'
@@ -15,8 +23,15 @@ makedepends=('git' 'python-commonmark')
 backup=('etc/rsyncd.conf')
 validpgpkeys=('0048C8B026D4C96F0E589C2F6C859FB14B96A8C5'  # Wayne Davison <wayned@users.sourceforge.net>
               '9FEF112DCE19A0DC7E882CB81BB24997A8535F6F') # Andrew Tridgell <andrew@tridgell.net
-source=("git+https://github.com/RsyncProject/rsync.git?signed#tag=v${pkgver}"
-        'rsyncd.conf')
+_evmfs_ns="0x1c21301dda7456856B56Af181fcfEA9Ff3Fd419B"
+_http="https://${_git_service}.com"
+_url="https://${_git_service}.com/RsyncProject/rsync.git?signed#tag=v${pkgver}"
+_url="git+https://github.com/RsyncProject/rsync.git?signed#tag=v${pkgver}"
+_src="${_tarfile}::${_uri}
+source=(
+  "${_src}"
+  'rsyncd.conf'
+)
 sha256sums=('a5269af1aa7233d453e89f9438c37e4a0268de256c2889dd0195a5cb820674cc'
             '733ccb571721433c3a6262c58b658253ca6553bec79c2bdd0011810bb4f2156b')
 
@@ -88,3 +103,5 @@ package() {
   install -Dm0644 packaging/systemd/rsync.socket "$pkgdir/usr/lib/systemd/system/rsyncd.socket"
   install -Dm0644 packaging/systemd/rsync@.service "$pkgdir/usr/lib/systemd/system/rsyncd@.service"
 }
+b6ae450b49b209a174e30c98870afa3ca41fd77f90c1e638af49b193be57d152  rsync-f5fa55672db9c65dffb8698eeab3173a93692e16.bundle
+2153cae628d9974af12006d995ab0a63a476fd7e199e4c09c28e42bb1036b5e6  rsync-f5fa55672db9c65dffb8698eeab3173a93692e16.bundle.sig
