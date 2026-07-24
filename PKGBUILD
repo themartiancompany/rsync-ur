@@ -40,6 +40,33 @@
 _os="$(
   uname \
     -o)"
+if [[ "${_os}" == "Android" ]]; then
+  _libc="ndk-sysroot"
+  _compiler="clang"
+  _libcompiler="llvm-libs"
+elif [[ "${_os}" == "GNU/Linux" ]]; then
+  _libc="glibc"
+  _compiler="gcc"
+  _libcompiler="libgcc"
+elif [[ "${_os}" == "Msys" ]]; then
+  _libc="msys2-w32api-runtime"
+  _libc_headers="msys2-w32api-headers"
+  _compiler="gcc"
+  _libcompiler="gcc-libs"
+  _sh="sh"
+else
+  _msg=(
+    "Unknown operating"
+    "system '${_os}'."
+  )
+  msg \
+    "${_msg[*]}"
+  _libc="msys2-w32api-runtime"
+  _libc_headers="msys2-w32api-headers"
+  _compiler="gcc"
+  _libcompiler="gcc-libs"
+  _sh="sh"
+fi
 _evmfs_available="$(
   command \
     -v \
@@ -133,8 +160,16 @@ optdepends=(
   "${_py}: for r${_pkg}"
 )
 makedepends=(
+  "${_libc}"
+  "${_compiler}"
   "${_py}-commonmark"
 )
+if [[ "${_os}" == "Msys" ]]; then
+  makedepends+=(
+    "${_libc_headers}"
+    "windows-default-manifest"
+  )
+fi
 if [[ "${_evmfs}" == "true" ]]; then
   makedepends+=(
     "evmfs"
@@ -146,7 +181,7 @@ if [[ "${_git}" == "true" ]]; then
   )
 fi
 backup=(
-  "etc/${_pkg}rsyncd.conf"
+  "etc/${_pkg}d.conf"
 )
 validpgpkeys=(
   # Wayne Davison
@@ -162,6 +197,12 @@ _evmfs_ns="0x1c21301dda7456856B56Af181fcfEA9Ff3Fd419B"
 _sig_ns="0x87003Bd6C074C713783df04f36517451fF34CBEf"
 _http="https://${_git_service}.com"
 _url="${_http}/${_ns}/${_pkg}"
+source=(
+  "${_pkg}d.conf"
+)
+sha256sums=(
+  '733ccb571721433c3a6262c58b658253ca6553bec79c2bdd0011810bb4f2156b'
+)
 if [[ "${_evmfs}" == "false" ]]; then
   if [[ "${_git}" == "true" ]]; then
     _uri="git+${_url}.git?signed#tag=v${pkgver}"
@@ -169,12 +210,12 @@ if [[ "${_evmfs}" == "false" ]]; then
 elif [[ "${_evmfs}" == "true" ]]; then
 fi
 _src="${_tarfile}::${_uri}"
-source=(
+source+=(
   "${_src}"
-  'rsyncd.conf'
 )
-sha256sums=('a5269af1aa7233d453e89f9438c37e4a0268de256c2889dd0195a5cb820674cc'
-            '733ccb571721433c3a6262c58b658253ca6553bec79c2bdd0011810bb4f2156b')
+sha256sums+=(
+  'a5269af1aa7233d453e89f9438c37e4a0268de256c2889dd0195a5cb820674cc'
+)
 
 _backports=(
 )
