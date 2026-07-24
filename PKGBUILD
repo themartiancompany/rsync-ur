@@ -83,7 +83,7 @@ if [[ ! -v "_ns" ]]; then
   _ns="RsyncProject"
   _ns="themartiancompany"
 fi
-if [[ -v ! "_git_service" ]]; then
+if [[ ! -v "_git_service" ]]; then
   _git_service="github"
 fi
 if [[ ! -v "_tag_name" ]]; then
@@ -107,6 +107,14 @@ if [[ ! -v "_archive_format" ]]; then
       _archive_format="tar.gz"
     fi
   fi
+fi
+if [[ ! -v "_systemd" ]]; then
+  if [[ "${_os}" == "GNU/Linux" ]]; then
+    _systemd="true"
+  fi
+fi
+if [[ ! -v "_docs" ]]; then
+  _docs="true"
 fi
 _py="python"
 _pkg=rsync
@@ -158,6 +166,7 @@ depends=(
 )
 optdepends=(
   "${_py}: for r${_pkg}"
+  "systemd: to use rsync with systemd"
 )
 makedepends=(
   "${_libc}"
@@ -183,18 +192,37 @@ fi
 backup=(
   "etc/${_pkg}d.conf"
 )
-validpgpkeys=(
-  # Wayne Davison
-  #   <wayned@users.sourceforge.net>
-  '0048C8B026D4C96F0E589C2F6C859FB14B96A8C5'  
-  # Andrew Tridgell
-  #   <andrew@tridgell.net
-  '9FEF112DCE19A0DC7E882CB81BB24997A8535F6F'
-)
 _bundle_sum="b6ae450b49b209a174e30c98870afa3ca41fd77f90c1e638af49b193be57d152"
+_bundle_sig_sum="2153cae628d9974af12006d995ab0a63a476fd7e199e4c09c28e42bb1036b5e6"
+_github_sum="f0b355f37c9de1c127de4203f64aa522388fc71f5649b4c47ccef396eb0828e5"
+_github_sig_sum="3b1af94db5dc3ab474a8c749dec1860355fc4a56e523b29002f6abc368a78fba"
+_rsync_sum='a5269af1aa7233d453e89f9438c37e4a0268de256c2889dd0195a5cb820674cc'
+if [[ "${_evmfs}" == "true" ]]; then
+  if [[ "${_git}" == "true" ]]; then
+    _sum="${_bundle_sum}"
+    _sig_sum="${_bundle_sig_sum}"
+  fi
+elif [[ "${_evmfs}" == "false" ]]; then
+  if [[ "${_ns}" == "RsyncProject" ]]; then
+    _sum="${_rsync_sum}"
+    _sig_sum="${_rsync_sig_sum}"
+  elif [[ "${_ns}" == "themartiancompany" ]]; then
+    _sum="${_github_sum}"
+    _sig_sum="${_github_sig_sum}"
+  fi
+fi
+_tarname="${_pkg}-${_tag}"
+_tarfile="${_tarname}.${_archive_format}"
 _evmfs_ns="0x1c21301dda7456856B56Af181fcfEA9Ff3Fd419B"
 # Dvorak
 _sig_ns="0x87003Bd6C074C713783df04f36517451fF34CBEf"
+_chain_id="100"
+_evmfs_address="0x69470b18f8b8b5f92b48f6199dcb147b4be96571"
+_evmfs_dir="evmfs://${_chain_id}/${_evmfs_address}/${_evmfs_ns}"
+_evmfs_sig_dir="evmfs://${_chain_id}/${_evmfs_address}/${_sig_ns}"
+_evmfs_uri="${_evmfs_dir}/${_sum}"
+_sig_uri="${_evmfs_dir}/${_sig_sum}"
+_sig_src="${_tarfile}.sig::${_sig_uri}"
 _http="https://${_git_service}.com"
 _url="${_http}/${_ns}/${_pkg}"
 source=(
@@ -203,18 +231,54 @@ source=(
 sha256sums=(
   '733ccb571721433c3a6262c58b658253ca6553bec79c2bdd0011810bb4f2156b'
 )
-if [[ "${_evmfs}" == "false" ]]; then
+if [[ "${_evmfs}" == "true" ]]; then
+  if [[ "${_git}" == "true" ]]; then
+    _uri="${_evmfs_uri}"
+    source+=(
+      "${_sig_src}"
+    )
+    sha256sums+=(
+      "${_sig_sum}"
+    )
+  fi
+elif [[ "${_evmfs}" == "false" ]]; then
   if [[ "${_git}" == "true" ]]; then
     _uri="git+${_url}.git?signed#tag=v${pkgver}"
+  elif [[ "${_git}" == "false" ]]; then
+    _uri=""
+    if [[ "${_git_service}" == "github" ]]; then
+      if [[ "${_tag_name}" == "commit" ]]; then
+        _uri="${_url}/archive/${_commit}.${_archive_format}"
+        _sum="${_github_sum}"
+      fi
+    elif [[ "${_git_service}" == "gitlab" ]]; then
+      if [[ "${_tag_name}" == "commit" ]]; then
+        _uri="${_url}/-/archive/${_tag}/${_tag}.${_archive_format}"
+      fi
+    fi
   fi
-elif [[ "${_evmfs}" == "true" ]]; then
 fi
 _src="${_tarfile}::${_uri}"
 source+=(
   "${_src}"
 )
 sha256sums+=(
-  'a5269af1aa7233d453e89f9438c37e4a0268de256c2889dd0195a5cb820674cc'
+  "${_sum}"
+)
+validpgpkeys=(
+  # Wayne Davison
+  #   <wayned@users.sourceforge.net>
+  '0048C8B026D4C96F0E589C2F6C859FB14B96A8C5'  
+  # Andrew Tridgell
+  #   <andrew@tridgell.net
+  '9FEF112DCE19A0DC7E882CB81BB24997A8535F6F'
+  # Truocolo
+  #   <truocolo@aol.com>
+  '97E989E6CF1D2C7F7A41FF9F95684DBE23D6A3E9'
+  'DD6732B02E6C88E9E27E2E0D5FC6652B9D9A6C01'
+  # Pellegrino Prevete (dvorak)
+  #   <dvorak@0x87003Bd6C074C713783df04f36517451fF34CBEf>
+  '12D8E3D7888F741E89F86EE0FEC8567A644F1D16'
 )
 
 _backports=(
@@ -223,66 +287,177 @@ _backports=(
 _reverts=(
 )
 
+_git_unbundle() {
+  local \
+    _tarname="${1}" \
+    _bundle \
+    _repo \
+    _msg=()
+  _bundle="${srcdir}/${_tarname}.bundle"
+  _repo="${srcdir}/${_tarname}"
+  _msg=(
+    "Cloning '${_bundle}' into '${_repo}'."
+  )
+  msg \
+    "${_msg[*]}"
+  git \
+    clone \
+      "${_bundle}" \
+      "${_repo}" || \
+  git \
+    -C \
+      "${_repo}" \
+      pull || \
+  true
+}
+
 prepare() {
-  cd ${pkgname}
-
-  local _c
-  for _c in "${_backports[@]}"; do
-    if [[ $_c == *..* ]]; then
-      git log --oneline --reverse "${_c}"
-    else
-      git log --oneline -1 "${_c}"
+  local \
+    _bash_files=() \
+    _commit \
+    _like
+    _file \
+    _os \
+    _src
+  _like="never-gonna-give-you-up"
+  if [[ "${_evmfs}" == "true" ]]; then
+    if [[ "${_git}" == "false" ]]; then
+      ur \
+        "${_like}"
+    elif [[ "${_git}" == "true" ]]; then
+      _git_unbundle \
+        "${_tarname}"
     fi
-    git cherry-pick -n -m1 "${_c}"
+  fi
+  cd \
+    "${_tarname}"
+  for _commit in "${_backports[@]}"; do
+    if [[ ${_commit} == *..* ]]; then
+      git \
+        log \
+          --oneline \
+          --reverse \
+          "${_commit}"
+    else
+      git \
+        log \
+          --oneline \
+          -1 \
+          "${_commit}"
+    fi
+    git \
+      cherry-pick \
+        -n \
+        -m1 \
+        "${_commit}"
   done
-  for _c in "${_reverts[@]}"; do
-    git log --oneline -1 "${_c}"
-    git revert -n "${_c}"
+  for _commit in "${_reverts[@]}"; do
+    git \
+      log \
+        --oneline \
+        -1 \
+        "${_commit}"
+    git \
+      revert \
+        -n \
+        "${_commit}"
   done
-
-  # For historic reasons we install the systemd unit as `rsyncd.*`, instead of
-  # just `rsync.*`. Let's make it conflict as expected with these names.
-  sed -i '/^Conflicts=/s|rsync.service|rsyncd.service|' packaging/systemd/rsync.socket
+  if [[ "${_systemd}" == "true" ]]; then
+    # For historic reasons we install the
+    # systemd unit as `rsyncd.*`, instead of
+    # just `rsync.*`.
+    # Let's make it conflict as expected with these names.
+    sed \
+      -i \
+      '/^Conflicts=/s|'"${_pkg}.service"'|'"${_pkg}d.service"'|' \
+      "packaging/systemd/${_pkg}.socket"
+  fi
 }
 
 build() {
-  cd ${pkgname}
-
+  local \
+    _make_opts=()
+  _make_opts+=(
+    --prefix="/usr"
+    --enable-ipv6
+    --disable-debug
+    --with-r${_pkg}
+    --with-included-popt="no"
+    --with-included-zlib="no"
+  )
+  cd \
+    "${_tarname}"
   ./configure \
-    --prefix=/usr \
-    --enable-ipv6 \
-    --disable-debug \
-    --with-rrsync \
-    --with-included-popt=no \
-    --with-included-zlib=no
+    "${_configure_opts[@]}"
   make
 }
 
 check() {
-  cd ${pkgname}
-
+  local \
+    _msg=()
+  cd \
+    "${_tarname}"
   # check for IPv6 support
   # https://gitlab.archlinux.org/archlinux/packaging/packages/rsync/-/commit/8936e33b245da170e7b5488b4ca35727ac9c4b68
-  if rsync -V | grep -q 'no IPv6'; then
-    echo 'Built without IPv6 support!' >&2
-    exit 1
+  if rsync \
+       -V | \
+       grep \
+         -q \
+         'no IPv6'; then
+    _msg=(
+      'Built without IPv6 support!'
+    )
+    echo \
+      "${_msg[*]}" \
+      >&2
+    exit \
+      1
   fi
-
-  make test
+  make \
+    test
 }
 
 package() {
-  cd ${pkgname}
-
-  make DESTDIR="$pkgdir" install
-  # install support scripts to doc
-  for i in support/*; do
-    install -Dm0644 "$i" "$pkgdir/usr/share/doc/rsync/$i"
-  done
-  install -Dm0644 "tech_report.tex" "$pkgdir/usr/share/doc/rsync/tech_report.tex"
-  install -Dm0644 ../rsyncd.conf "$pkgdir/etc/rsyncd.conf"
-  install -Dm0644 packaging/systemd/rsync.service "$pkgdir/usr/lib/systemd/system/rsyncd.service"
-  install -Dm0644 packaging/systemd/rsync.socket "$pkgdir/usr/lib/systemd/system/rsyncd.socket"
-  install -Dm0644 packaging/systemd/rsync@.service "$pkgdir/usr/lib/systemd/system/rsyncd@.service"
+  local \
+    _file \
+    _make_opts=()
+  _make_opts+=(
+    DESTDIR="${pkgdir}"
+  )
+  cd \
+    "${_tarname}"
+  make \
+    "${_make_opts[@]}" \
+    install
+  if [[ "${_docs}" == "true" ]]; then
+    # install support scripts to doc
+    for _file in "support/"*; do
+      install \
+        -vDm0644 \
+        "${_file}" \
+        "${pkgdir}/usr/share/doc/${_pkg}/${_file}"
+    done
+    install \
+      -vDm0644 \
+      "tech_report.tex" \
+      "${pkgdir}/usr/share/doc/${_pkg}/tech_report.tex"
+  fi
+  install \
+    -vDm0644 \
+    "../${_pkg}rd.conf" \
+    "${pkgdir}/etc/${_pkg}d.conf"
+  if [[ "${_systemd}" == "true" ]]; then
+    install \
+      -vDm0644 \
+      "packaging/systemd/${_pkg}.service" \
+      "${pkgdir}/usr/lib/systemd/system/rsyncd.service"
+    install \
+      -vDm0644 \
+      "packaging/systemd/${_pkg}.socket" \
+      "${pkgdir}/usr/lib/systemd/system/${_pkg}d.socket"
+    install \
+      -vDm0644 \
+      "packaging/systemd/${_pkg}@.service" \
+      "${pkgdir}/usr/lib/systemd/system/${_pkg}d@.service"
+  fi
 }
-2153cae628d9974af12006d995ab0a63a476fd7e199e4c09c28e42bb1036b5e6  rsync-f5fa55672db9c65dffb8698eeab3173a93692e16.bundle.sig
